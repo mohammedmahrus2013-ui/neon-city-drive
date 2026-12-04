@@ -264,8 +264,12 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   if(u)P.v+=Math.max(0,44-P.v)*.8*dt;
   if(d){if(P.v>.5)P.v-=45*dt;else P.v+=(-14-P.v)*.8*dt}
   P.v*=1-(u||d?.2:.7)*dt;if(onFoot)P.v*=1-3*dt;if(started&&K.b)P.v*=1-2.2*dt;
-  P.sr=st;P.h+=st*dt*2.4*cl(P.v/8,-1,1)/(1+Math.abs(P.v)/30);
-  P.x+=Math.sin(P.h)*P.v*dt;P.z+=Math.cos(P.h)*P.v*dt;
+  P.sr=st;P.h+=st*dt*(started&&K.b?2.9:2.4)*cl(P.v/8,-1,1)/(1+Math.abs(P.v)/30);
+  // Speed-sensitive tire slip: holding Space loosens rear grip for controlled drifts.
+  const slipTarget=-st*cl(Math.abs(P.v)/18,0,1)*(started&&K.b?.82:.24);
+  P.slipAngle=(P.slipAngle||0)+(slipTarget-(P.slipAngle||0))*Math.min(1,dt*(started&&K.b?2.8:5.5));
+  const travelHeading=P.h+P.slipAngle;
+  P.x+=Math.sin(travelHeading)*P.v*dt;P.z+=Math.cos(travelHeading)*P.v*dt;
   const imp=hitWalls(P,1.7);if(imp>9){P.hp-=(imp-9)*.8}
   if(Math.abs(P.x)>LIM||Math.abs(P.z)>LIM){P.x=cl(P.x,-LIM,LIM);P.z=cl(P.z,-LIM,LIM);P.v*=.5}
   if(P.hp<=0)crash();
