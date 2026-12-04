@@ -37,6 +37,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 const R=THREE,$=id=>document.getElementById(id);
 const CELL=60,N=8,ROAD=16,HALF=N*CELL/2,LIM=HALF+ROAD/2,c=k=>-HALF+k*CELL;
@@ -160,6 +161,27 @@ let onFoot=false;const C={x:0,z:0,h:0,v:0,sp:0,ph:0},man=mkMan();man.visible=fal
 function toggleCar(){if(!started||dead>0)return;if(onFoot){if(Math.hypot(C.x-P.x,C.z-P.z)<4.5){onFoot=false;man.visible=false;P.v=0}else jack()}else if(Math.abs(P.v)<8){onFoot=true;man.visible=true;C.x=P.x+Math.cos(P.h)*2.4;C.z=P.z-Math.sin(P.h)*2.4;C.h=P.h;C.sp=0;msg('F to get back in')}}
 addEventListener('keydown',e=>{if(e.code==='KeyF')toggleCar()});$('bf').onpointerdown=toggleCar;
 const P={x:0,z:0,h:0,v:0,hp:100},pm=mkCar(0x9c1b24,0,1,true);
+// Load the real widebody coupe while keeping the original car as a fallback.
+try{
+ const gltfLoader=new R.GLTFLoader();
+ gltfLoader.load('./widebody-drift-coupe.glb',gltf=>{
+  const model=gltf.scene;
+  model.rotation.y=0;
+  let bounds=new R.Box3().setFromObject(model),size=bounds.getSize(new R.Vector3());
+  if(size.x>size.z){model.rotation.y=Math.PI/2;bounds.setFromObject(model);size=bounds.getSize(new R.Vector3())}
+  const scale=Math.min(4.8/Math.max(size.z,.001),2.45/Math.max(size.x,.001),1.85/Math.max(size.y,.001));
+  model.scale.setScalar(scale);
+  bounds.setFromObject(model);
+  const center=bounds.getCenter(new R.Vector3());
+  model.position.set(-center.x,-bounds.min.y,-center.z);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){m.envMapIntensity=1.25;if(m.roughness!==undefined)m.roughness=Math.min(m.roughness,.42)}})}}});
+  pm.traverse(o=>{if(o.isMesh)o.visible=false});
+  pm.userData.body.add(model);
+  pm.userData.realModel=model;
+  pm.userData.wheels.forEach(w=>{w.steer.visible=false});
+  console.info('Widebody drift coupe loaded.');
+ },undefined,e=>{console.warn('Widebody model could not be loaded; using the built-in car.',e)});
+}catch(e){console.warn('GLTFLoader unavailable; using the built-in car.',e)}
 let heat=0,cash=0,cd=0,t=0,dead=0,started=false,spT=0;
 const TR=[],PD=[],PO=[];
 for(let i=0;i<16;i++){const ax=i%2?'x':'z';TR.push({m:mkCar([0xd8dadf,0x15171b,0x8a8f98,0x1e2b4a,0x6b1d22,0xe8e8ea,0x2c3a2e][Math.random()*7|0]),ax,k:1+(Math.random()*(N-1)|0),d:Math.random()<.5?1:-1,s:rnd(10,17),t:rnd(-HALF,HALF),st:0,x:0,z:0,h:0})}
@@ -176,7 +198,7 @@ for(let i=0;i<45;i++){const m=mkMan();m.children[0].material.color.setHSL(Math.r
 function jack(){let b=null,bd=5;for(const o of TR){const d=Math.hypot(C.x-o.x,C.z-o.z);if(d<bd){bd=d;b=o}}
  if(!b){msg('Get closer to a car');return}
  P.x=b.x;P.z=b.z;P.h=b.h;P.v=b.s;onFoot=false;man.visible=false;heat+=.6;msg('CARJACKED');
- pm.userData.body.children[0].material.color.copy(b.m.userData.body.children[0].material.color);
+ if(pm.userData.body.children[0]?.material?.color)pm.userData.body.children[0].material.color.copy(b.m.userData.body.children[0].material.color);
  sc.remove(b.m);TR.splice(TR.indexOf(b),1);
  TR.push({m:mkCar([0xd8dadf,0x15171b,0x8a8f98,0x1e2b4a,0x6b1d22][Math.random()*5|0]),ax:Math.random()<.5?'x':'z',k:1+(Math.random()*(N-1)|0),d:Math.random()<.5?1:-1,s:rnd(10,17),t:rnd(-HALF,HALF),st:0,x:0,z:0,h:0})}
 const mk=new R.Mesh(new R.CylinderGeometry(4,4,60,24,1,true),new R.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:.35,blending:R.AdditiveBlending,depthWrite:false,side:R.DoubleSide,fog:false}));sc.add(mk);
