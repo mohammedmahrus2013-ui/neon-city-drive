@@ -11,7 +11,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 .h{position:fixed;background:var(--panel);padding:8px 12px;border-radius:10px;font-weight:700;font-size:15px}
 #tl{left:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #tr{right:12px;top:calc(12px + env(safe-area-inset-top,0px));font-size:22px;color:#ffd24a;letter-spacing:2px}
-#sp{left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:26px}
+#sp{left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:26px}#nitro{position:fixed;left:12px;bottom:calc(58px + env(safe-area-inset-bottom,0px));width:150px;height:7px;background:rgba(0,0,0,.65);border:1px solid #64eaff;border-radius:8px;overflow:hidden}#nitroFill{height:100%;width:100%;background:linear-gradient(90deg,#168cff,#65f7ff);box-shadow:0 0 10px #22cfff}#nitroLabel{position:fixed;left:12px;bottom:calc(68px + env(safe-area-inset-bottom,0px));font-size:10px;font-weight:900;letter-spacing:2px;color:#7ceeff;text-shadow:0 1px 5px #000}
 #mm{right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:var(--panel)}
 #hp{width:120px;height:8px;background:#333;border-radius:4px;margin-top:6px;overflow:hidden}#hb{height:100%;background:#3ddc84;width:100%}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.4))}
@@ -24,12 +24,12 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 <canvas id="c"></canvas>
 <div class="h" id="tl"><span id="cash">$0</span><div id="hp"><div id="hb"></div></div></div>
 <div class="h" id="ms" style="left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));font-size:13px;white-space:nowrap"></div><div class="h" id="tr">☆☆☆☆☆</div>
-<div class="h" id="sp">0 km/h</div>
+<div class="h" id="sp">0 km/h</div><div id="nitroLabel">NITRO · SHIFT</div><div id="nitro"><div id="nitroFill"></div></div>
 <canvas class="h" id="mm" width="130" height="130"></canvas>
 <div id="msg"></div>
 <div class="t" id="bl" style="left:12px">◀</div><div class="t" id="br" style="left:86px">▶</div>
-<div class="t" id="bd" style="right:86px">BRAKE</div><div class="t" id="bf" style="right:160px">F</div><div class="t" id="bu" style="right:12px">GAS</div>
-<div id="ov"><div><h1>NEON CITY DRIVE</h1><p>W / ↑ gas · S / ↓ brake and reverse · A D / ← → steer · Space handbrake · On foot: WASD to move, drag the mouse or use ←/→ to look, Shift to sprint. F gets in or out of a car, or steals a nearby one. Drive to the gold marker for cash. Press R for rain.<br>Drive recklessly and ram traffic to raise your wanted level, then outrun the police. Original game, no Rockstar assets.</p><p><b>Click or tap to drive</b></p></div></div>
+<div class="t" id="bd" style="right:86px">BRAKE</div><div class="t" id="bf" style="right:160px">F</div><div class="t" id="bn" style="right:234px;color:#7ceeff">NOS</div><div class="t" id="bu" style="right:12px">GAS</div>
+<div id="ov"><div><h1>NEON CITY DRIVE</h1><p>W / ↑ gas · S / ↓ brake and reverse · A D / ← → steer · Space handbrake · Shift nitro (car) / sprint (on foot) · On foot: WASD to move, drag the mouse or use ←/→ to look. F gets in or out of a car, or steals a nearby one. Drive to the gold marker for cash. Press R for rain.<br>Drive recklessly and ram traffic to raise your wanted level, then outrun the police. Original game, no Rockstar assets.</p><p><b>Click or tap to drive</b></p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -221,8 +221,8 @@ for(let n=0;n<30;n++){const ax=Math.random()<.5,k=1+(Math.random()*(N-1)|0);let 
 // input
 const K={u:0,d:0,l:0,r:0,b:0},map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',Space:'b',ShiftLeft:'s',ShiftRight:'s'};
 addEventListener('keydown',e=>{if(map[e.code]){K[map[e.code]]=1;e.preventDefault()}});addEventListener('keyup',e=>{if(map[e.code])K[map[e.code]]=0});
-[['bl','l'],['br','r'],['bd','d'],['bu','u']].forEach(([i,k])=>{const e=$(i);e.onpointerdown=ev=>{K[k]=1;ev.preventDefault()};e.onpointerup=e.onpointerout=e.onpointercancel=()=>K[k]=0});
-let ac,osc,gn;$('ov').onclick=()=>{$('ov').style.display='none';started=true;try{ac=new AudioContext();osc=ac.createOscillator();osc.type='sawtooth';gn=ac.createGain();gn.gain.value=.02;osc.connect(gn);gn.connect(ac.destination);osc.start()}catch(e){}};
+[['bl','l'],['br','r'],['bd','d'],['bu','u'],['bn','s']].forEach(([i,k])=>{const e=$(i);e.onpointerdown=ev=>{K[k]=1;ev.preventDefault()};e.onpointerup=e.onpointerout=e.onpointercancel=()=>K[k]=0});
+let nitro=100,nitroActive=false;let ac,osc,gn;$('ov').onclick=()=>{$('ov').style.display='none';started=true;try{ac=new AudioContext();osc=ac.createOscillator();osc.type='sawtooth';gn=ac.createGain();gn.gain.value=.02;osc.connect(gn);gn.connect(ac.destination);osc.start()}catch(e){}};
 // map
 const mx=$('mm').getContext('2d');
 function drawMap(){mx.clearRect(0,0,130,130);mx.save();mx.beginPath();mx.arc(65,65,65,0,7);mx.clip();const S=.45,sh=Math.sin(P.h),ch=Math.cos(P.h);
@@ -263,8 +263,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   const u=started&&K.u&&!onFoot,d=started&&K.d&&!onFoot,steerInput=started&&!onFoot?(K.l?1:0)-(K.r?1:0):0;
   // Forza-inspired smooth inputs: steering weight, throttle response and speed-sensitive grip.
   P.steer=(P.steer||0)+(steerInput-(P.steer||0))*Math.min(1,dt*(steerInput?5.5:8.5));
-  const speed=Math.abs(P.v),speed01=cl(speed/44,0,1);
-  if(u){const accel=(P.v<0?58:34)*(1-speed01*.72);P.v+=Math.max(0,44-P.v)*Math.min(1,accel*dt/Math.max(8,44-P.v))}
+  nitroActive=started&&!onFoot&&K.s&&K.u&&nitro>0;
+  if(nitroActive){nitro=Math.max(0,nitro-34*dt);P.v=Math.min(60,P.v+24*dt)}else nitro=Math.min(100,nitro+11*dt);
+  const speed=Math.abs(P.v),speed01=cl(speed/60,0,1);
+  if(u){const cap=nitroActive?60:44,accel=(P.v<0?58:34)*(1-speed01*.72);P.v+=Math.max(0,cap-P.v)*Math.min(1,accel*dt/Math.max(8,cap-P.v))}
   if(d){if(P.v>1)P.v=Math.max(0,P.v-58*dt);else P.v+=(-15-P.v)*Math.min(1,dt*2.4)}
   if(!u&&!d)P.v*=Math.max(0,1-(.22+speed*.006)*dt);
   if(onFoot)P.v*=Math.max(0,1-3*dt);
@@ -319,7 +321,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
  cam.position.lerp(new R.Vector3(T0.x-fx*(onFoot?5.5:11),(onFoot?2.7:5.5)+Math.abs(P.v)*.05,T0.z-fz*(onFoot?5.5:11)),Math.min(1,dt*10));
  cam.position.y+=Math.sin(t*40)*Math.abs(P.v)*.0015;cam.fov=62+Math.abs(P.v)*.5;cam.updateProjectionMatrix();cam.lookAt(T0.x+fx*(onFoot?3:6),onFoot?1.4:1.5,T0.z+fz*(onFoot?3:6));
  $('cash').textContent='$'+Math.floor(cash);$('hb').style.width=Math.max(0,P.hp)+'%';$('hb').style.background=P.hp>40?'#3ddc84':'#ff4d4d';
- $('sp').textContent=Math.round(Math.abs(P.v)*3.6)+' km/h';
+ $('sp').textContent=Math.round(Math.abs(P.v)*3.6)+' km/h';$('nitroFill').style.width=nitro+'%';$('nitroFill').style.opacity=nitroActive?1:.72;$('nitroLabel').textContent=nitroActive?'NITRO BOOST!':'NITRO · SHIFT';
  const s=Math.min(5,Math.floor(heat));$('tr').textContent='★'.repeat(s)+'☆'.repeat(5-s);
  if(dead<=0){cash+=Math.abs(P.v)*dt*(1+stars)*.2;if(Math.abs(P.v)>36)heat+=dt*.12}
  if(osc)osc.frequency.value=40+Math.abs(P.v)*3.5;
