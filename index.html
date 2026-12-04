@@ -270,14 +270,14 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   if(onFoot)P.v*=Math.max(0,1-3*dt);
   const handbrake=started&&K.b;
   if(handbrake)P.v*=Math.max(0,1-1.15*dt);
-  const grip=handbrake?.34:1;
+  // Handbrake releases rear grip instead of suppressing the sideways slide.
   const steerRate=(.18+speed/44*1.7)*(.92-speed01*.24);
   P.sr=P.steer;
   P.h+=P.steer*steerRate*cl(P.v/5,-1,1)*dt*(handbrake?1.22:1);
   // Controlled rear slip builds with speed and fades smoothly when grip returns.
-  const slipTarget=-P.steer*speed01*(handbrake?.9:.16);
-  P.slipAngle=(P.slipAngle||0)+(slipTarget-(P.slipAngle||0))*Math.min(1,dt*(handbrake?2.1:4.8));
-  const travelHeading=P.h+P.slipAngle*grip;
+  const slipTarget=-P.steer*speed01*(handbrake?1.05:.10);
+  P.slipAngle=(P.slipAngle||0)+(slipTarget-(P.slipAngle||0))*Math.min(1,dt*(handbrake?3.2:3.8));
+  const travelHeading=P.h+P.slipAngle;
   P.x+=Math.sin(travelHeading)*P.v*dt;P.z+=Math.cos(travelHeading)*P.v*dt;
   const imp=hitWalls(P,1.7);if(imp>9){P.hp-=(imp-9)*.8}
   if(Math.abs(P.x)>LIM||Math.abs(P.z)>LIM){P.x=cl(P.x,-LIM,LIM);P.z=cl(P.z,-LIM,LIM);P.v*=.5}
