@@ -64,10 +64,15 @@ for(let i=0;i<=blocks;i++){
  // double yellow centerlines, broken white lane markers
  const yellow=new THREE.Mesh(new THREE.PlaneGeometry(citySize,.22),new THREE.MeshBasicMaterial({color:0xe7bd53}));yellow.rotation.x=-Math.PI/2;yellow.position.set(0,.035,p);roadGroup.add(yellow);
  const yellow2=yellow.clone();yellow2.position.set(p,.036,0);yellow2.rotation.z=Math.PI/2;roadGroup.add(yellow2);
+ // Instanced lane dashes keep the large road network lightweight.
+ const dashGeo=new THREE.PlaneGeometry(6,.13),dashMat=new THREE.MeshBasicMaterial({color:0xe4e5df});
+ const dashCount=Math.ceil(citySize/17)*2,dashes=new THREE.InstancedMesh(dashGeo,dashMat,dashCount);
+ const dummy=new THREE.Object3D();let di=0;
  for(let t=-citySize/2+8;t<citySize/2;t+=17){
-  const dash=new THREE.Mesh(new THREE.PlaneGeometry(6,.13),new THREE.MeshBasicMaterial({color:0xe4e5df}));dash.rotation.x=-Math.PI/2;dash.position.set(t,.04,p-4.7);roadGroup.add(dash);
-  const dash2=dash.clone();dash2.position.set(p-4.7,.04,t);dash2.rotation.z=Math.PI/2;roadGroup.add(dash2);
+  dummy.position.set(t,.04,p-4.7);dummy.rotation.set(-Math.PI/2,0,0);dummy.updateMatrix();dashes.setMatrixAt(di++,dummy.matrix);
+  dummy.position.set(p-4.7,.04,t);dummy.rotation.set(-Math.PI/2,0,Math.PI/2);dummy.updateMatrix();dashes.setMatrixAt(di++,dummy.matrix);
  }
+ roadGroup.add(dashes);
 }
 // Sidewalks, parking bays and building plots.
 const sidewalkMat=new THREE.MeshStandardMaterial({color:0x9c9b96,roughness:1});
@@ -101,13 +106,13 @@ for(let ix=0;ix<blocks;ix++)for(let iz=0;iz<blocks;iz++){
 function makeTree(x,z,s=1){
  const trunk=mesh(new THREE.CylinderGeometry(.45*s,.7*s,4*s,7),new THREE.MeshStandardMaterial({color:0x5a4030,roughness:1}),x,2*s,z);
  const crown=mesh(new THREE.IcosahedronGeometry(3.2*s,1),new THREE.MeshStandardMaterial({color:pick([0x34583a,0x426a43,0x536f42,0x61784a]),roughness:1}),x,5.1*s,z);
- const crown2=mesh(new THREE.IcosahedronGeometry(2.4*s,1),crown.material,x+1.4*s,6*s,z+.4*s);
+
 }
-for(let i=0;i<420;i++){const x=rand(-880,880),z=rand(-880,880);const nearRoad=Math.min(Math.abs((x-start)%cell),cell-Math.abs((x-start)%cell))<road/2+8||Math.min(Math.abs((z-start)%cell),cell-Math.abs((z-start)%cell))<road/2+8;if(!nearRoad&&Math.random()<.68)makeTree(x,z,rand(.65,1.25))}
+for(let i=0;i<260;i++){const x=rand(-880,880),z=rand(-880,880);const nearRoad=Math.min(Math.abs((x-start)%cell),cell-Math.abs((x-start)%cell))<road/2+8||Math.min(Math.abs((z-start)%cell),cell-Math.abs((z-start)%cell))<road/2+8;if(!nearRoad&&Math.random()<.68)makeTree(x,z,rand(.65,1.25))}
 for(let i=0;i<blocks;i++)for(let j=0;j<blocks;j++){if(Math.hypot(i*cell-citySize/2,j*cell-citySize/2)>650&&Math.random()<.55){const x=start+i*cell+rand(12,85),z=start+j*cell+rand(12,85);makeTree(x,z,rand(.7,1.1))}}
 // Street lights, signals and crosswalks at major junctions.
 const poleMat=new THREE.MeshStandardMaterial({color:0x292e34,metalness:.75,roughness:.4});
-for(let i=0;i<=blocks;i++)for(let j=0;j<=blocks;j++){
+for(let i=0;i<=blocks;i+=2)for(let j=0;j<=blocks;j+=2){
  const x=start+i*cell,z=start+j*cell;
  for(const [sx,sz] of [[-1,-1],[1,1]]){
   const px=x+sx*(road/2+1.8),pz=z+sz*(road/2+1.8);
