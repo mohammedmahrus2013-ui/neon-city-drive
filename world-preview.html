@@ -12,15 +12,26 @@
 #status{position:fixed;left:20px;bottom:18px;font-size:11px;letter-spacing:1.5px;color:#9feaff}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#101722;z-index:5;letter-spacing:3px;font-weight:800;color:#f0447a;transition:opacity .6s}
 @media(max-width:600px){#help{font-size:10px;right:10px;bottom:10px}#hud{left:12px;top:12px}#status{left:12px;bottom:12px}}
+#mods{position:fixed;right:18px;top:18px;z-index:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:55vw}
+#mods button{border:1px solid #7cecff88;border-radius:9px;background:rgba(5,13,28,.82);color:#e9fbff;padding:10px 12px;font-weight:800;font-size:11px;letter-spacing:1px;cursor:pointer;backdrop-filter:blur(10px)}
+#mods button.active{background:rgba(0,180,220,.25);box-shadow:0 0 18px #00cfff55}
+@media(max-width:600px){#mods{top:10px;right:10px;max-width:70vw}#mods button{padding:8px;font-size:9px}}
 </style>
 </head>
 <body>
 <div id="loading">GENERATING NEON CITY WORLD…</div>
 <div id="hud"><h1>NEON CITY</h1><p>OPEN WORLD · ENVIRONMENT STUDY</p></div>
-<div id="status">WORLD SIZE: 1.8 × 1.8 KM · PROCEDURAL 3D PREVIEW</div>
+<div id="status">WORLD SIZE: 1.8 × 1.8 KM · CINEMATIC GRAPHICS PREVIEW</div>
+<div id="mods"><button id="look" class="active">CINEMATIC: ON</button><button id="weather">RAIN: OFF</button><button id="time">TIME: SUNSET</button></div>
 <div id="help">DRAG — orbit camera<br>SCROLL — zoom<br>RIGHT-DRAG — pan<br>Double-click — focus city</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -29,6 +40,12 @@ if(!THREE){document.getElementById('loading').textContent='3D ENGINE FAILED TO L
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb5ca);scene.fog=new THREE.Fog(0x9bb5ca,900,2600);
 const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.5,5000);camera.position.set(920,780,1120);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+const composer=new THREE.EffectComposer(renderer);
+composer.addPass(new THREE.RenderPass(scene,camera));
+const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.72,.55,.78);
+composer.addPass(bloom);
+const grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},contrast:{value:1.12},saturation:{value:1.12},vignette:{value:.24}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform sampler2D tDiffuse;uniform float contrast;uniform float saturation;uniform float vignette;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=mix(vec3(l),c.rgb,saturation);c.rgb=(c.rgb-.5)*contrast+.5;float v=smoothstep(1.18,.28,length(vUv-.5));c.rgb*=mix(1.0,v,vignette);gl_FragColor=c;}'});
+composer.addPass(grade);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=80;controls.maxDistance=2400;
 const hemi=new THREE.HemisphereLight(0xd8eaff,0x4c5049,1.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffedcf,2.25);sun.position.set(-550,1000,450);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-1100;sun.shadow.camera.right=1100;sun.shadow.camera.top=1100;sun.shadow.camera.bottom=-1100;sun.shadow.bias=-.00025;scene.add(sun);
@@ -158,9 +175,20 @@ for(let i=0;i<8;i++){
  for(let j=0;j<3;j++)box(3,rand(8,16),3,poleMat,x+rand(-w/3,w/3),h+5,z+rand(-d/3,d/3));
 }
 // Orbit target and render loop.
+// Lightweight rain particles and graphics toggles.
+const rainCount=1100,rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){rainPos[i*3]=rand(-1050,1050);rainPos[i*3+1]=rand(10,260);rainPos[i*3+2]=rand(-1050,1050)}
+rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+const rainMat=new THREE.PointsMaterial({color:0xb8dfff,size:1.35,transparent:true,opacity:.52,depthWrite:false});
+const rain=new THREE.Points(rainGeo,rainMat);rain.visible=false;scene.add(rain);
+let rainy=false,night=false,cinematic=true;
+document.getElementById('weather').addEventListener('click',e=>{rainy=!rainy;rain.visible=rainy;e.currentTarget.textContent='RAIN: '+(rainy?'ON':'OFF');e.currentTarget.classList.toggle('active',rainy);});
+document.getElementById('time').addEventListener('click',e=>{night=!night;e.currentTarget.textContent='TIME: '+(night?'NIGHT':'SUNSET');sun.intensity=night?.38:2.25;hemi.intensity=night?.28:1.1;sun.color.setHex(night?0x8caeff:0xffedcf);scene.background.setHex(night?0x071326:0x9bb5ca);scene.fog.color.setHex(night?0x071326:0x9bb5ca);renderer.toneMappingExposure=night?1.22:1.05;});
+document.getElementById('look').addEventListener('click',e=>{cinematic=!cinematic;composer.passes[1].enabled=cinematic;composer.passes[2].enabled=cinematic;renderer.toneMappingExposure=cinematic?(night?1.22:1.05):1;e.currentTarget.textContent='CINEMATIC: '+(cinematic?'ON':'OFF');e.currentTarget.classList.toggle('active',cinematic);});
 renderer.domElement.addEventListener('dblclick',()=>{controls.target.set(0,0,0);camera.position.set(920,780,1120)});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
+const rainAttr=rainGeo.attributes.position;
+function animate(){requestAnimationFrame(animate);controls.update();if(rainy){for(let i=0;i<rainCount;i++){const j=i*3;rainAttr.array[j+1]-=5.5;if(rainAttr.array[j+1]<0){rainAttr.array[j+1]=180+Math.random()*100;rainAttr.array[j]=rand(-1050,1050);rainAttr.array[j+2]=rand(-1050,1050)}}rainAttr.needsUpdate=true}composer.render()}
 animate();const loading=document.getElementById('loading');loading.style.opacity='0';setTimeout(()=>loading.remove(),650);
 })();
 </script>
