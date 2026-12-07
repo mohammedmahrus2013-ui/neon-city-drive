@@ -158,6 +158,28 @@ mkCar=(o=>function(a,b,c2,d){const g=o(a,b,c2,d),bb=new R.Box3().setFromObject(g
 mkMan=(o=>function(){const g=o(),S=c=>new R.MeshStandardMaterial({color:c,roughness:.7}),SP=new R.SphereGeometry(1,8,6),bl=S(0x111114),sk=S(0xd9a77f),A=(geo,m,x,y,z,sx,sy,sz)=>{const e=new R.Mesh(geo,m);e.position.set(x,y,z);e.scale.set(sx,sy,sz);e.castShadow=true;g.add(e)};
  A(new R.CylinderGeometry(1,1,1,12),bl,0,1.03,0,.23,.08,.15);for(const s of[-1,1]){A(SP,bl,s*.045,1.78,.115,.015,.015,.012);A(SP,sk,s*.125,1.76,0,.025,.04,.03)}return g})(mkMan);
 let onFoot=false;const C={x:0,z:0,h:0,v:0,sp:0,ph:0},man=mkMan();man.visible=false;sc.add(man);
+// Jason Duval player model: replace the temporary mannequin when the GLB is ready.
+let jasonMixer=null,jasonAction=null,jasonBones={},jasonBase={};
+new R.GLTFLoader().load('./grand_theft_auto_vi_-_jason_duval_model_rip.glb',gltf=>{
+ const model=gltf.scene;
+ const bounds=new R.Box3().setFromObject(model),size=bounds.getSize(new R.Vector3()),center=bounds.getCenter(new R.Vector3());
+ const scale=1.82/Math.max(size.y,.001);
+ model.scale.setScalar(scale);
+ model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ man.children.forEach(o=>o.visible=false);
+ man.add(model);
+ model.traverse(o=>{
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
+  if(o.isBone){jasonBones[o.name.toLowerCase()]=o;jasonBase[o.uuid]=o.quaternion.clone()}
+ });
+ if(gltf.animations&&gltf.animations.length){
+  jasonMixer=new R.AnimationMixer(model);
+  jasonAction=jasonMixer.clipAction(gltf.animations[0]);
+  jasonAction.play();
+  jasonAction.paused=true;
+ }
+ console.info('Jason Duval player model loaded', {height:size.y,joints:Object.keys(jasonBones).length,clips:gltf.animations.length});
+},undefined,e=>console.warn('Jason model failed to load; temporary character remains visible.',e));
 function toggleCar(){if(!started||dead>0)return;if(onFoot){if(Math.hypot(C.x-P.x,C.z-P.z)<4.5){onFoot=false;man.visible=false;P.v=0}else jack()}else if(Math.abs(P.v)<8){onFoot=true;man.visible=true;C.x=P.x+Math.cos(P.h)*2.4;C.z=P.z-Math.sin(P.h)*2.4;C.h=P.h;C.sp=0;msg('F to get back in')}}
 addEventListener('keydown',e=>{if(e.code==='KeyF')toggleCar()});$('bf').onpointerdown=toggleCar;
 const P={x:0,z:0,h:0,v:0,hp:100},pm=mkCar(0x9c1b24,0,1,true);
@@ -348,7 +370,16 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   const cx=C.x-P.x,cz=C.z-P.z,cd2=Math.hypot(cx,cz);if(cd2<2.1&&cd2>0){C.x=P.x+cx/cd2*2.1;C.z=P.z+cz/cd2*2.1}
   for(const o of TR)if(o.st<=0&&Math.hypot(C.x-o.x,C.z-o.z)<2.4){C.x+=(C.x-o.x)*dt*4;C.z+=(C.z-o.z)*dt*4}
   C.x=cl(C.x,-LIM,LIM);C.z=cl(C.z,-LIM,LIM);
-  const ud=man.userData,ph=C.ph+=Math.abs(C.sp)*dt*1.7,k=Math.min(1,Math.abs(C.sp)/4),sw=Math.sin(ph);ud.lL.rotation.x=sw*.8*k;ud.lR.rotation.x=-sw*.8*k;ud.aL.rotation.x=-sw*.7*k;ud.aR.rotation.x=sw*.7*k;man.position.set(C.x,0,C.z);man.rotation.y=C.h}
+  const ud=man.userData,ph=C.ph+=Math.abs(C.sp)*dt*1.7,k=Math.min(1,Math.abs(C.sp)/4),sw=Math.sin(ph);ud.lL.rotation.x=sw*.8*k;ud.lR.rotation.x=-sw*.8*k;ud.aL.rotation.x=-sw*.7*k;ud.aR.rotation.x=sw*.7*k;
+  if(jasonMixer)jasonMixer.update(dt);
+  const setJasonBone=(part,angle)=>{const b=Object.entries(jasonBones).find(([n])=>n.includes(part))?.[1];if(b){b.quaternion.copy(jasonBase[b.uuid]);b.quaternion.multiply(new R.Quaternion().setFromAxisAngle(new R.Vector3(1,0,0),angle))}};
+  if(Object.keys(jasonBones).length){
+   const stride=sw*k;
+   setJasonBone('bip01_l_thigh',stride*.58);setJasonBone('bip01_r_thigh',-stride*.58);
+   setJasonBone('bip01_l_calf',Math.max(0,-stride)*.7);setJasonBone('bip01_r_calf',Math.max(0,stride)*.7);
+   setJasonBone('bip01_l_upperarm',-stride*.42);setJasonBone('bip01_r_upperarm',stride*.42);
+  }
+  man.position.set(C.x,0,C.z);man.rotation.y=C.h}
  // camera + hud
  const T0=onFoot?C:P;if(!onFoot)camH+=ad(camH,T0.h)*Math.min(1,4*dt);const fx=Math.sin(camH),fz=Math.cos(camH);
  if(!onFoot&&firstPerson){
