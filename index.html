@@ -176,7 +176,7 @@ new R.GLTFLoader().load('./grand_theft_auto_vi_-_jason_duval_model_rip.glb',gltf
   jasonMixer=new R.AnimationMixer(model);
   jasonAction=jasonMixer.clipAction(gltf.animations[0]);
   jasonAction.play();
-  jasonAction.paused=true;
+  jasonAction.paused=false;
  }
  console.info('Jason Duval player model loaded', {height:size.y,joints:Object.keys(jasonBones).length,clips:gltf.animations.length});
 },undefined,e=>console.warn('Jason model failed to load; temporary character remains visible.',e));
@@ -371,7 +371,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   for(const o of TR)if(o.st<=0&&Math.hypot(C.x-o.x,C.z-o.z)<2.4){C.x+=(C.x-o.x)*dt*4;C.z+=(C.z-o.z)*dt*4}
   C.x=cl(C.x,-LIM,LIM);C.z=cl(C.z,-LIM,LIM);
   const ud=man.userData,ph=C.ph+=Math.abs(C.sp)*dt*1.7,k=Math.min(1,Math.abs(C.sp)/4),sw=Math.sin(ph);ud.lL.rotation.x=sw*.8*k;ud.lR.rotation.x=-sw*.8*k;ud.aL.rotation.x=-sw*.7*k;ud.aR.rotation.x=sw*.7*k;
-  if(jasonMixer)jasonMixer.update(dt);
+  if(jasonMixer)jasonMixer.update(dt*(Math.abs(C.sp)>.2?1:.2));
   const setJasonBone=(part,angle)=>{const b=Object.entries(jasonBones).find(([n])=>n.includes(part))?.[1];if(b){b.quaternion.copy(jasonBase[b.uuid]);b.quaternion.multiply(new R.Quaternion().setFromAxisAngle(new R.Vector3(1,0,0),angle))}};
   if(Object.keys(jasonBones).length){
    const stride=sw*k;
