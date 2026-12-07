@@ -163,7 +163,7 @@ let jasonMixer=null,jasonAction=null,jasonBones={},jasonBase={};
 new R.GLTFLoader().load('./grand_theft_auto_vi_-_jason_duval_model_rip.glb',gltf=>{
  const model=gltf.scene;
  const bounds=new R.Box3().setFromObject(model),size=bounds.getSize(new R.Vector3()),center=bounds.getCenter(new R.Vector3());
- const scale=1.82/Math.max(size.y,.001);
+ const scale=1.25/Math.max(size.y,.001);
  model.scale.setScalar(scale);
  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  man.children.forEach(o=>o.visible=false);
